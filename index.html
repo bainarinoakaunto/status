@@ -1930,13 +1930,13 @@ function stateOf(s,globalOn){
  if(globalOn)return "メンテナンス中";
  var raw=String(s.status||s.state||"").trim();
  var m=s.maintenance&&typeof s.maintenance==="object"?s.maintenance:{};
+ var start=s.maintenanceStartAt||m.startAt||m.start||m.startDate||"";
+ var end=s.maintenanceEndAt||m.endAt||m.end||m.endDate||"";
  var enabled=s.maintenanceEnabled===true||m.enabled===true||m.active===true;
- var start=m.startAt||m.start||m.startDate||s.maintenanceStart||s.startAt||"";
- var end=m.endAt||m.end||m.endDate||s.maintenanceEnd||s.endAt||"";
  var now=Date.now(),st=start?new Date(start).getTime():NaN,en=end?new Date(end).getTime():NaN;
+ var hasRange=!!(start||end);
  var inPeriod=(!Number.isFinite(st)||now>=st)&&(!Number.isFinite(en)||now<=en);
- if(enabled&&inPeriod)return "メンテナンス中";
- if(/メンテナンス中|maintenance/i.test(raw))return "メンテナンス中";
+ if((enabled||(/メンテナンス中|maintenance/i.test(raw)&&!hasRange)||hasRange)&&inPeriod)return "メンテナンス中";
  if(/接続不可|停止|障害|error|down/i.test(raw))return "接続不可";
  if(/混雑|warning|遅延/i.test(raw))return "混雑";
  return "稼働中";
