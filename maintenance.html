@@ -159,36 +159,48 @@ function renderNotices(){
 }
 async function loadLiveStatus(){
  try{
-  const response=await fetch(STATUS_JSON_URL+"?t="+Date.now(),{
-   method:"GET",
-   cache:"no-store"
-  });
+  const response=await fetch(STATUS_JSON_URL+"?t="+Date.now(),{method:"GET",cache:"no-store"});
   if(!response.ok)throw new Error("HTTP "+response.status);
   const data=await response.json();
-  const services=Array.isArray(data.services)?data.services:[];
-  if(!services.length)throw new Error("services配列がありません");
-  const active=services.filter(s=>String(s.status||"").trim()!=="稼働中");
-  const maintenance=active.filter(s=>String(s.status||"").trim()==="メンテナンス中");
-  const unavailable=active.filter(s=>String(s.status||"").trim()==="接続不可");
-  const busy=active.filter(s=>String(s.status||"").trim()==="混雑");
+  const services=Array.isArray(data.services)?data.services:(Array.isArray(data.data?.services)?data.data.services:[]);
+  if(!services.length)throw new Error("新JSON形式のservices配列がありません");
+  const now=Date.now();
+  function liveState(s){
+   const m=s.maintenance&&typeof s.maintenance==="object"?s.maintenance:{};
+   const enabled=s.maintenanceEnabled===true||m.enabled===true||m.active===true;
+   const raw=String(s.status||s.state||"").trim();
+   const start=m.startAt||m.start||m.startDate||s.maintenanceStart||s.startAt||"";
+   const end=m.endAt||m.end||m.endDate||s.maintenanceEnd||s.endAt||"";
+   const st=start?new Date(start).getTime():NaN, en=end?new Date(end).getTime():NaN;
+   const inPeriod=(!Number.isFinite(st)||now>=st)&&(!Number.isFinite(en)||now<=en);
+   if(enabled&&inPeriod)return "メンテナンス中";
+   if(/メンテナンス中|maintenance/i.test(raw))return "メンテナンス中";
+   if(/接続不可|停止|障害|error|down/i.test(raw))return "接続不可";
+   if(/混雑|warning|遅延/i.test(raw))return "混雑";
+   return "稼働中";
+  }
+  const checked=services.map(s=>({name:s.name||s.title||s.key||s.id||"サービス",status:liveState(s)}));
+  const maintenance=checked.filter(s=>s.status==="メンテナンス中");
+  const unavailable=checked.filter(s=>s.status==="接続不可");
+  const busy=checked.filter(s=>s.status==="混雑");
   if(maintenance.length){
    $("statusTitle").textContent="現在メンテナンス中のサービスがあります";
    $("statusIcon").textContent="!";
-   $("statusMessage").textContent=maintenance.map(s=>(s.name||s.key||"サービス")+"：メンテナンス中").join(" ／ ")+" ／ 更新："+(data.updatedAt||"日時情報なし");
+   $("statusMessage").textContent=maintenance.map(s=>s.name+"：メンテナンス中").join(" ／ ")+" ／ 更新："+(data.updatedAt||"日時情報なし");
   }else if(unavailable.length||busy.length){
    $("statusTitle").textContent="一部サービスに影響があります";
    $("statusIcon").textContent="!";
-   $("statusMessage").textContent=active.map(s=>(s.name||s.key||"サービス")+"："+(s.status||"状態不明")).join(" ／ ")+" ／ 更新："+(data.updatedAt||"日時情報なし");
+   $("statusMessage").textContent=checked.filter(s=>s.status!=="稼働中").map(s=>s.name+"："+s.status).join(" ／ ")+" ／ 更新："+(data.updatedAt||"日時情報なし");
   }else{
    $("statusTitle").textContent=data.system||"現在、通常稼働中です";
    $("statusIcon").textContent="✓";
-   $("statusMessage").textContent="STATUSページと同じ取得元から取得 ／ 対象サービス："+services.length+"件 ／ 更新："+(data.updatedAt||"日時情報なし");
+   $("statusMessage").textContent="新JSON形式から取得 ／ 対象サービス："+services.length+"件 ／ 更新："+(data.updatedAt||"日時情報なし");
   }
  }catch(error){
   console.error("STATUS取得エラー",error);
   $("statusTitle").textContent="稼働状況を取得できません";
   $("statusIcon").textContent="!";
-  $("statusMessage").textContent="STATUSページと同じ取得元への接続に失敗しました。正常稼働とは判定していません。";
+  $("statusMessage").textContent="新JSON形式の取得に失敗しました。正常稼働とは判定していません。";
  }
 }
 async function loadData(){
