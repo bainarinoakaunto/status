@@ -1765,10 +1765,6 @@ id="mobileMenu"
 最終更新：
 <span id="sync">--:--:--</span>
 </div>
-<div>
-現在時刻：
-<span id="currentTime">--</span>
-</div>
 
 </div>
 
@@ -1968,7 +1964,6 @@ function render(d){
  $("noTempSystemMsg").style.display=temp.length?"none":"block";
  $("system").textContent="中央JSONから取得したサービス情報："+list.length+"件";
  $("sync").textContent=d.updatedAt||"取得日時なし";
- $("currentTime").textContent=new Date().toLocaleString("ja-JP",{timeZone:"Asia/Tokyo"});
  var buttons=document.querySelectorAll(".filter-button");
  buttons.forEach(function(b){b.addEventListener("click",function(){
   buttons.forEach(function(x){x.classList.toggle("active",x===b)});
@@ -1983,8 +1978,6 @@ function load(){
  fetch(JSON_URL+"?t="+Date.now(),{cache:"no-store"}).then(function(r){if(!r.ok)throw new Error("HTTP "+r.status);return r.json()}).then(render).catch(function(e){console.error("中央JSON取得失敗",e);$("system").textContent="稼働状況を取得できません";$("sync").textContent="取得失敗";$("normalSystemGrid").innerHTML='<p>稼働状況データを取得できません。時間をおいて再読み込みしてください。</p>'});
 }
 load();
-function updateClock(){var e=$("currentTime");if(e)e.textContent=new Date().toLocaleString("ja-JP",{timeZone:"Asia/Tokyo"});}
-updateClock();window.setInterval(updateClock,1000);
 })();
 </script>
 
