@@ -97,7 +97,8 @@ footer{border-top:1px solid var(--line);padding:22px;text-align:center;color:#74
   </section>
 
   <div class="section-head">
-    <div><h2>メンテナンスカレンダー</h2><div id="updated" style="margin-top:6px">最終更新：読み込み中</div></div>
+    <div><h2>メンテナンスカレンダー</h2><div id="updated" style="margin-top:6px">最終更新：読み込み中</div>
+      <div id="currentTime" style="margin-top:4px;color:var(--muted);font-size:11px">現在時刻：取得中</div></div>
     <div class="month-controls"><button id="prevMonth" aria-label="前の月">‹</button><div id="monthLabel"></div><button id="nextMonth" aria-label="次の月">›</button><button class="refresh-button" id="refresh">更新</button></div>
   </div>
 
@@ -217,7 +218,8 @@ async function loadData(){
   if(!Array.isArray(data.maintenance))throw new Error("JSONのmaintenance形式が正しくありません");
   appData=data;
   // 稼働状況パネルはSTATUSページと同じライブ取得元でのみ更新する。
-  $("updated").textContent="最終更新："+(data.updatedAt||"日時情報なし")+" ／ 自動更新："+Math.round((data.settings?.refreshInterval||60000)/1000)+"秒";
+  $("updated").textContent="最終更新："+(data.updatedAt||"日時情報なし")+" ／ アクセス時に取得";
+  $("currentTime").textContent="現在時刻："+new Date().toLocaleString("ja-JP",{timeZone:"Asia/Tokyo"});
   $("footerVersion").textContent=" / v"+(data.version||"1.0");
   $("loading").hidden=true;renderCalendar();renderNotices();
  }catch(error){
@@ -230,7 +232,6 @@ $("nextMonth").addEventListener("click",()=>{viewDate.setMonth(viewDate.getMonth
 $("refresh").addEventListener("click",loadData);
 loadData();
 loadLiveStatus();
-setInterval(()=>{if(appData?.settings?.autoRefresh!==false)loadData();loadLiveStatus()},30000);
 </script>
 <script src="https://bainarinoakaunto.github.io/iroiro-group-Project/access-log.js" defer></script>
 </body>
