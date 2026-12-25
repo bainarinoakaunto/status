@@ -136,7 +136,17 @@ function eventsFor(date){const key=date.getFullYear()+"-"+String(date.getMonth()
 function setupMaintenanceSearch(){
  const all=Array.isArray(appData?.maintenance)?appData.maintenance:[];
  const category=$("maintenanceCategory"),service=$("maintenanceService");
- const categories=[...new Set(all.flatMap(x=>Array.isArray(x.categories)?x.categories:(x.category?[x.category]:[])).filter(Boolean))].sort();
+ function maintenanceCategoryOf(x){
+  const explicit=String(x.category||x.categoryName||"").trim();
+  if(explicit&&!/^(未分類|その他)$/i.test(explicit))return explicit;
+  const source=[x.title,x.description,x.impact,...(Array.isArray(x.services)?x.services:[x.services||""])].filter(Boolean).join(" ").toLowerCase();
+  if(/株|kabu|stock|market|ranking|ランキング/.test(source))return "株シミュレーター関連";
+  if(/web|ホームページ|ウェブ|サイト|website|github pages/.test(source))return "Webサイト・ホームページ";
+  if(/status|稼働状況|メンテナンス|maintenance|監視|管理|monitor/.test(source))return "システム管理・監視";
+  if(/api|サーバー|server|database|データベース/.test(source))return "サーバー・API";
+  return "その他";
+ }
+ const categories=[...new Set(all.flatMap(x=>Array.isArray(x.categories)&&x.categories.length?x.categories:[maintenanceCategoryOf(x)]).filter(Boolean))].sort();
  const services=[...new Set(all.flatMap(x=>Array.isArray(x.services)?x.services:(x.services?[x.services]:[])).filter(Boolean))].sort();
  category.innerHTML='<option value="">すべてのカテゴリー</option>'+categories.map(v=>'<option value="'+safe(v)+'">'+safe(v)+'</option>').join('');
  service.innerHTML='<option value="">すべてのサービス</option>'+services.map(v=>'<option value="'+safe(v)+'">'+safe(v)+'</option>').join('');
@@ -144,7 +154,7 @@ function setupMaintenanceSearch(){
   const q=$("maintenanceSearch").value.trim().toLocaleLowerCase();
   const cat=category.value,svc=service.value;
   visibleMaintenance=all.filter(x=>{
-   const cats=Array.isArray(x.categories)?x.categories:(x.category?[x.category]:[]);
+   const cats=Array.isArray(x.categories)&&x.categories.length?x.categories:[maintenanceCategoryOf(x)];
    const svcs=Array.isArray(x.services)?x.services:(x.services?[x.services]:[]);
    const hay=[x.title,x.description,x.impact,x.status,x.date,x.category,...cats,...svcs].join(" ").toLocaleLowerCase();
    return (!q||hay.includes(q))&&(!cat||cats.includes(cat))&&(!svc||svcs.includes(svc));
