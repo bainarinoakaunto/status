@@ -1854,7 +1854,7 @@ function stateOf(s,globalOn){
 function cls(st){return st==="メンテナンス中"?"maintenance":st==="接続不可"?"error":st==="混雑"?"warning":"normal"}
 function icon(){return '<span class="service-icon icon-server" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="6" rx="1"/><rect x="3" y="14" width="18" height="6" rx="1"/><path d="M7 7h.01M7 17h.01M11 7h7M11 17h7"/></svg></span>'}
 function categoryOf(s){
- var explicit=s.serviceCategory||s.categoryName||s.categoryLabel||"";
+ var explicit=s.serviceCategory||s.categoryName||s.categoryLabel||s.category||"";
  explicit=String(explicit||"").trim();
  if(explicit&&!/^(通常システム|臨時システム|normal|temporary)$/i.test(explicit))return explicit;
  var name=[s.name,s.title,s.key,s.id,s.description,s.url,s.homepage].filter(Boolean).join(" ").toLowerCase();
