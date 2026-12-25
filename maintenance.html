@@ -70,9 +70,13 @@ footer{border-top:1px solid var(--line);padding:22px;text-align:center;color:#74
 .spinner{width:16px;height:16px;border:2px solid #365148;border-top-color:var(--mint);border-radius:50%;animation:spin .8s linear infinite}
 @keyframes spin{to{transform:rotate(360deg)}}
 .error{color:#f2a3a3}
+.maintenance-search{display:grid;grid-template-columns:minmax(220px,2fr) minmax(160px,1fr) minmax(160px,1fr);gap:10px;align-items:end;margin:0 0 16px;padding:14px;border:1px solid var(--line);border-radius:12px;background:var(--panel)}
+.maintenance-search label{display:grid;gap:6px;color:var(--muted);font-size:11px;font-weight:800}
+.maintenance-search input,.maintenance-search select{width:100%;min-height:40px;padding:9px 11px;border:1px solid var(--line);border-radius:8px;background:#0b1210;color:var(--text);font:inherit;font-size:12px}
+#maintenanceSearchCount{grid-column:1/-1;color:var(--muted);font-size:11px}
 @media(max-width:700px){
  main{padding:24px 12px 48px}.alpha-badge{font-size:10px;padding:3px 7px;margin-left:7px}
- .status-panel{padding:15px;margin:22px 0 26px}
+ .status-panel{padding:15px;margin:22px 0 26px}\n .maintenance-search{grid-template-columns:1fr}\n #maintenanceSearchCount{grid-column:auto}
  .section-head{align-items:flex-start;flex-direction:column}
  .day{min-height:88px;padding:6px 4px}
  .weekday{font-size:10px;padding:10px 2px}
@@ -102,6 +106,12 @@ footer{border-top:1px solid var(--line);padding:22px;text-align:center;color:#74
     <div class="month-controls"><button id="prevMonth" aria-label="前の月">‹</button><div id="monthLabel"></div><button id="nextMonth" aria-label="次の月">›</button><button class="refresh-button" id="refresh">更新</button></div>
   </div>
 
+  <section class="maintenance-search" aria-label="予定の検索">
+    <label>予定を検索<input id="maintenanceSearch" type="search" placeholder="タイトル・内容・対象サービスを検索"></label>
+    <label>カテゴリー<select id="maintenanceCategory"><option value="">すべてのカテゴリー</option></select></label>
+    <label>対象サービス<select id="maintenanceService"><option value="">すべてのサービス</option></select></label>
+    <div id="maintenanceSearchCount" aria-live="polite">すべての予定を表示</div>
+  </section>
   <div id="loading" class="loading"><span class="spinner"></span>メンテナンス情報を読み込んでいます…</div>
   <div class="calendar" id="calendar" aria-label="月間カレンダー" hidden></div>
   <div class="legend"><span><i></i>予定</span><span><i class="l-progress"></i>実施中</span><span><i class="l-done"></i>完了</span><span><i class="l-delay"></i>延期</span></div>
@@ -114,7 +124,7 @@ footer{border-top:1px solid var(--line);padding:22px;text-align:center;color:#74
 const JSON_URL = "./maintenance.json";
 const STATUS_JSON_URL = "https://script.google.com/macros/s/AKfycbwOJATEtUjlnDH0ufn1ypC4NJwjCtcmFlDanMp5Qwgg2Cc4aY9g8n3Si_oLkUVErP5QaA/exec";
 const WEEKDAYS = ["日","月","火","水","木","金","土"];
-let appData = null;
+let appData = null;\nlet visibleMaintenance = [];
 let viewDate = new Date();
 viewDate = new Date(viewDate.getFullYear(), viewDate.getMonth(), 1);
 const $ = id => document.getElementById(id);
@@ -122,7 +132,32 @@ const safe = value => String(value ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;"
 const parseLocalDate = value => {const [y,m,d] = String(value).split("-").map(Number);return new Date(y,m-1,d)};
 const todayKey = () => {const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")};
 function statusLabel(status){return (appData?.statusTypes?.[status]?.label)||({scheduled:"予定",in_progress:"実施中",completed:"完了",cancelled:"中止",delayed:"延期"}[status]||"予定")}
-function eventsFor(date){const key=date.getFullYear()+"-"+String(date.getMonth()+1).padStart(2,"0")+"-"+String(date.getDate()).padStart(2,"0");return (appData?.maintenance||[]).filter(x=>{if(x.date===key)return true;const r=x.recurrence;return r&&r.frequency==="daily"&&key>=r.startDate&&(!r.endDate||key<=r.endDate)})}
+function eventsFor(date){const key=date.getFullYear()+"-"+String(date.getMonth()+1).padStart(2,"0")+"-"+String(date.getDate()).padStart(2,"0");return visibleMaintenance.filter(x=>{if(x.date===key)return true;const r=x.recurrence;return r&&r.frequency==="daily"&&key>=r.startDate&&(!r.endDate||key<=r.endDate)})}
+function setupMaintenanceSearch(){
+ const all=Array.isArray(appData?.maintenance)?appData.maintenance:[];
+ const category=$("maintenanceCategory"),service=$("maintenanceService");
+ const categories=[...new Set(all.flatMap(x=>Array.isArray(x.categories)?x.categories:(x.category?[x.category]:[])).filter(Boolean))].sort();
+ const services=[...new Set(all.flatMap(x=>Array.isArray(x.services)?x.services:(x.services?[x.services]:[])).filter(Boolean))].sort();
+ category.innerHTML='<option value="">すべてのカテゴリー</option>'+categories.map(v=>'<option value="'+safe(v)+'">'+safe(v)+'</option>').join('');
+ service.innerHTML='<option value="">すべてのサービス</option>'+services.map(v=>'<option value="'+safe(v)+'">'+safe(v)+'</option>').join('');
+ function apply(){
+  const q=$("maintenanceSearch").value.trim().toLocaleLowerCase();
+  const cat=category.value,svc=service.value;
+  visibleMaintenance=all.filter(x=>{
+   const cats=Array.isArray(x.categories)?x.categories:(x.category?[x.category]:[]);
+   const svcs=Array.isArray(x.services)?x.services:(x.services?[x.services]:[]);
+   const hay=[x.title,x.description,x.impact,x.status,x.date,x.category,...cats,...svcs].join(" ").toLocaleLowerCase();
+   return (!q||hay.includes(q))&&(!cat||cats.includes(cat))&&(!svc||svcs.includes(svc));
+  });
+  $("maintenanceSearchCount").textContent=visibleMaintenance.length+"件の予定が該当";
+  renderCalendar();
+ }
+ $("maintenanceSearch").addEventListener("input",apply);
+ category.addEventListener("change",apply);
+ service.addEventListener("change",apply);
+ visibleMaintenance=all;
+ $("maintenanceSearchCount").textContent=all.length+"件の予定を表示";
+}
 function renderCalendar(){
  const cal=$("calendar");cal.innerHTML="";
  WEEKDAYS.forEach((w,i)=>{const el=document.createElement("div");el.className="weekday";el.textContent=w;cal.appendChild(el)});
@@ -232,7 +267,7 @@ async function loadData(){
   // 稼働状況パネルはSTATUSページと同じライブ取得元でのみ更新する。
   $("updated").textContent="最終更新："+(data.updatedAt||"日時情報なし")+" ／ アクセス時に取得";
    $("footerVersion").textContent=" / v"+(data.version||"1.0");
-  $("loading").hidden=true;renderCalendar();renderNotices();
+  $("loading").hidden=true;setupMaintenanceSearch();renderCalendar();renderNotices();
  }catch(error){
   console.error("メンテナンス情報の取得エラー",error);$("loading").hidden=false;$("loading").innerHTML="<span class='error'>メンテナンス情報を取得できませんでした。通信状態を確認して「更新」を押してください。</span>";
   $("statusTitle").textContent="情報を取得できません";$("statusMessage").textContent="しばらくしてから再読み込みしてください。";
