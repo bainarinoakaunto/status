@@ -1899,7 +1899,7 @@ function referrerMatches(s){
  }
  if(!ref)return false;
  var a=document.createElement("a");a.href=ref;
- var refHost=(a.hostname||"").toLowerCase(),refPath=(a.pathname||"/").replace(/\\/$/,"")||"/";
+ var refHost=(a.hostname||"").toLowerCase(),refPath=(a.pathname||"/").replace(/\/$/,"")||"/";
  if(!refHost)return false;
  var candidates=[];
  ["url","homepage","homeUrl","siteUrl","monitorUrl","monitoringUrl","targetUrl","pageUrl","sourceUrl","referrer","referrers","allowedReferrers","sourceUrls","sourceDomains","referrerUrls","referrerDomains","sourcePages"].forEach(function(k){
@@ -1908,8 +1908,8 @@ function referrerMatches(s){
  for(var i=0;i<candidates.length;i++){
   var v=String(candidates[i]||"").trim();if(!v)continue;
   var b=document.createElement("a");
-  try{b.href=/^https?:\\/\\//i.test(v)?v:"https://"+v;}catch(e){continue;}
-  var h=(b.hostname||"").toLowerCase(),p=(b.pathname||"/").replace(/\\/$/,"")||"/";
+  try{b.href=/^https?:\/\//i.test(v)?v:"https://"+v;}catch(e){continue;}
+  var h=(b.hostname||"").toLowerCase(),p=(b.pathname||"/").replace(/\/$/,"")||"/";
   if(h&&h===refHost&&(p==="/"||refPath===p||refPath.indexOf(p+"/")===0||p.indexOf(refPath+"/")===0))return true;
   if(!h&&v.toLowerCase()===refHost)return true;
  }
