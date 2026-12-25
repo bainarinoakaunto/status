@@ -1915,8 +1915,10 @@ function applyFilters(){
   if(show)shown++;
  });
  document.querySelectorAll(".system-section").forEach(function(sec){
-  var visible=Array.prototype.some.call(sec.querySelectorAll(".status-card"),function(c){return c.style.display!=="none"});
-  sec.classList.toggle("is-filter-empty",!visible);
+  var sectionCards=sec.querySelectorAll(".status-card");
+  var visible=Array.prototype.some.call(sectionCards,function(c){return c.style.display!=="none"});
+  var hasEmptyMessage=!!sec.querySelector("#noTempSystemMsg,#noNormalSystemMsg");
+  sec.classList.toggle("is-filter-empty",sectionCards.length>0&&!visible&&!hasEmptyMessage);
  });
  $("filterCount").textContent=shown+"件を表示";
 }
