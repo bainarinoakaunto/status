@@ -124,7 +124,8 @@ footer{border-top:1px solid var(--line);padding:22px;text-align:center;color:#74
 const JSON_URL = "./maintenance.json";
 const STATUS_JSON_URL = "https://script.google.com/macros/s/AKfycbwOJATEtUjlnDH0ufn1ypC4NJwjCtcmFlDanMp5Qwgg2Cc4aY9g8n3Si_oLkUVErP5QaA/exec";
 const WEEKDAYS = ["日","月","火","水","木","金","土"];
-let appData = null;\nlet visibleMaintenance = [];
+let appData = null;
+let visibleMaintenance = [];
 let viewDate = new Date();
 viewDate = new Date(viewDate.getFullYear(), viewDate.getMonth(), 1);
 const $ = id => document.getElementById(id);
