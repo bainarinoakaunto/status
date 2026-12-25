@@ -1854,8 +1854,19 @@ function stateOf(s,globalOn){
 function cls(st){return st==="メンテナンス中"?"maintenance":st==="接続不可"?"error":st==="混雑"?"warning":"normal"}
 function icon(){return '<span class="service-icon icon-server" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="6" rx="1"/><rect x="3" y="14" width="18" height="6" rx="1"/><path d="M7 7h.01M7 17h.01M11 7h7M11 17h7"/></svg></span>'}
 function categoryOf(s){
- var c=s.category||s.type||s.group||s.serviceCategory||"未分類";
- return String(c).trim()||"未分類";
+ var explicit=s.serviceCategory||s.categoryName||s.categoryLabel||"";
+ explicit=String(explicit||"").trim();
+ if(explicit&&!/^(通常システム|臨時システム|normal|temporary)$/i.test(explicit))return explicit;
+ var name=[s.name,s.title,s.key,s.id,s.description,s.url,s.homepage].filter(Boolean).join(" ").toLowerCase();
+ if(/株|kabu|stock|market|ranking|ランキング/.test(name))return "株シミュレーター関連";
+ if(/web|ホームページ|ウェブ|サイト|website|github pages/.test(name))return "Webサイト・ホームページ";
+ if(/status|稼働状況|メンテナンス|maintenance|監視|管理|monitor/.test(name))return "システム管理・監視";
+ if(/api|サーバー|server|database|データベース/.test(name))return "サーバー・API";
+ return "その他";
+}
+function isTemporaryService(s){
+ var kind=[s.type,s.group,s.category,s.systemType,s.serviceType].filter(Boolean).join(" ");
+ return s.temporary===true||s.isTemporary===true||/臨時|temporary/i.test(kind);
 }
 function searchText(value){
  var out=[];
@@ -1977,7 +1988,7 @@ function render(d){
  var gsEnd=gm.endAt?new Date(gm.endAt).getTime():NaN;
  var globalOn=gs&&(!Number.isFinite(gsStart)||Date.now()>=gsStart)&&(!Number.isFinite(gsEnd)||Date.now()<=gsEnd);
  var list=getServices(d),normal=[],temp=[];
- list.forEach(function(x){if(!x||typeof x!=="object")return;var kind=String(x.category||x.type||x.group||"");if(/臨時|temporary/i.test(kind))temp.push(x);else normal.push(x)});
+ list.forEach(function(x){if(!x||typeof x!=="object")return;if(isTemporaryService(x))temp.push(x);else normal.push(x)});
  $("normalSystemGrid").innerHTML=normal.map(function(x){return card(x,globalOn)}).join("")||'<p id="noNormalSystemMsg">表示できるサービス情報がありません。</p>';
  $("tempSystemGrid").innerHTML=temp.map(function(x){return card(x,globalOn)}).join("");
  $("tempSystemGrid").style.display=temp.length?"grid":"none";
