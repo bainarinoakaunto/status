@@ -1869,24 +1869,37 @@ function searchText(value){
  return out.join(" ").toLowerCase();
 }
 function referrerMatches(s){
- var ref=document.referrer||"";
  var params=new URLSearchParams(window.location.search);
- var from=params.get("from")||params.get("service")||"";
- var sid=String(s.id||s.key||s.serviceId||"");
- if(from&&sid&&from.toLowerCase()===sid.toLowerCase())return true;
+ var ref=document.referrer||"";
+ var fromKeys=["from","source","service","serviceId","ref","utm_source"];
+ var from="";
+ for(var fi=0;fi<fromKeys.length;fi++){var fv=params.get(fromKeys[fi]);if(fv){from=fv.trim().toLowerCase();break;}}
+ var sid=String(s.id||s.key||s.serviceId||s.name||s.title||"").trim().toLowerCase();
+ if(from&&sid&&from===sid)return true;
+ var refs=[];
+ ["referrers","allowedReferrers","sourceUrls","sourceDomains","referrerUrls","referrerDomains","sources","sourcePages"].forEach(function(k){
+  var v=s[k];if(Array.isArray(v))v.forEach(function(x){refs.push(x)});else if(v)refs.push(v);
+ });
+ if(from){
+  for(var j=0;j<refs.length;j++){
+   var rv=String(refs[j]||"").trim().toLowerCase();
+   if(rv&&rv===from)return true;
+  }
+ }
  if(!ref)return false;
  var a=document.createElement("a");a.href=ref;
- var refHost=(a.hostname||"").toLowerCase(),refPath=a.pathname||"/";
+ var refHost=(a.hostname||"").toLowerCase(),refPath=(a.pathname||"/").replace(/\\/$/,"")||"/";
  if(!refHost)return false;
  var candidates=[];
- ["url","homepage","homeUrl","siteUrl","monitorUrl","monitoringUrl","targetUrl","pageUrl","sourceUrl","source","referrer","referrers","sourceDomains","domains","allowedReferrers"].forEach(function(k){
+ ["url","homepage","homeUrl","siteUrl","monitorUrl","monitoringUrl","targetUrl","pageUrl","sourceUrl","referrer","referrers","allowedReferrers","sourceUrls","sourceDomains","referrerUrls","referrerDomains","sourcePages"].forEach(function(k){
   var v=s[k];if(Array.isArray(v))v.forEach(function(x){candidates.push(x)});else if(v)candidates.push(v);
  });
  for(var i=0;i<candidates.length;i++){
   var v=String(candidates[i]||"").trim();if(!v)continue;
-  var b=document.createElement("a");b.href=/^https?:\/\//i.test(v)?v:"https://"+v;
-  var h=(b.hostname||"").toLowerCase(),p=b.pathname||"/";
-  if(h&&h===refHost&&(refPath.indexOf(p)===0||p.indexOf(refPath)===0))return true;
+  var b=document.createElement("a");
+  try{b.href=/^https?:\\/\\//i.test(v)?v:"https://"+v;}catch(e){continue;}
+  var h=(b.hostname||"").toLowerCase(),p=(b.pathname||"/").replace(/\\/$/,"")||"/";
+  if(h&&h===refHost&&(p==="/"||refPath===p||refPath.indexOf(p+"/")===0||p.indexOf(refPath+"/")===0))return true;
   if(!h&&v.toLowerCase()===refHost)return true;
  }
  return false;
@@ -1931,7 +1944,7 @@ function setupSearch(list){
  var ref=document.referrer||"";
  var host="直接アクセス";
  if(ref){var a=document.createElement("a");a.href=ref;host=a.hostname||"アクセス元不明";}
- $("sourceInfo").textContent=ref?"アクセス元："+host+" ／ 関連サービス候補："+matches.length+"件":"アクセス元：直接アクセス（参照元情報なし）";
+ $("sourceInfo").textContent=(ref?"アクセス元："+host:(from?"アクセス元キー："+from:"アクセス元：直接アクセス（参照元情報なし）"))+" ／ 関連サービス候補："+matches.length+"件";
  sourceOnly=matches.length>0;
  $("sourceToggle").classList.toggle("active",sourceOnly);
  $("sourceToggle").setAttribute("aria-pressed",sourceOnly?"true":"false");
